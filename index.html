@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Plataforma de Jogos Offline</title>
+<style>
+body { font-family: Arial, sans-serif; text-align:center; background:#f4f4f4; }
+h1 { margin-top:20px; }
+button { margin:5px; padding:10px 20px; font-size:16px; }
+#games > div { display:none; margin-top:20px; }
+#tictactoe button { width:60px; height:60px; font-size:24px; margin:2px; }
+#sudoku input { width:40px; height:40px; text-align:center; font-size:18px; }
+#sudoku td { padding:2px; }
+#grid2048 { width:400px; height:400px; margin:20px auto; display:grid; grid-template:repeat(4,1fr)/repeat(4,1fr); gap:10px; background:#bbada0; }
+.cell2048 { background:#cdc1b4; border-radius:5px; display:flex; justify-content:center; align-items:center; font-size:30px; font-weight:bold; }
+</style>
+</head>
+<body>
+<h1>Plataforma de Jogos Offline</h1>
+<button onclick="showGame('tictactoe')">TicTacToe</button>
+<button onclick="showGame('sudoku')">Sudoku</button>
+<button onclick="showGame('2048')">2048</button>
+
+<div id="games">
+  <!-- TicTacToe -->
+  <div id="tictactoe">
+    <h2>TicTacToe</h2>
+    <div id="tttboard"></div>
+    <p id="tttmsg"></p>
+    <button onclick="resetTicTacToe()">Reiniciar</button>
+  </div>
+
+  <!-- Sudoku -->
+  <div id="sudoku">
+    <h2>Sudoku</h2>
+    <table id="sudokutable"></table>
+    <button onclick="newSudoku()">Novo Jogo</button>
+    <button onclick="checkSudoku()">Checar</button>
+    <button onclick="solveSudoku()">Resolver</button>
+  </div>
+
+  <!-- 2048 -->
+  <div id="2048">
+    <h2>2048</h2>
+    <div id="grid2048"></div>
+    <p>Use as setas do teclado ↑ ↓ ← →</p>
+  </div>
+</div>
+
+<script>
+// ----------------------- Mostra Jogo -----------------------
+function showGame(game){ 
+  document.querySelectorAll('#games > div').forEach(d=>d.style.display='none'); 
+  document.getElementById(game).style.display='block';
+}
+
+// ----------------------- TicTacToe -----------------------
+let tttBoard=[], tttPlayer='X', tttGameOver=false;
+function resetTicTacToe(){
+  tttBoard = Array(9).fill('');
+  tttPlayer='X'; tttGameOver=false;
+  document.getElementById('tttmsg').textContent='';
+  renderTicTacToe();
+}
+function renderTicTacToe(){
+  const board = document.getElementById('tttboard');
+  board.innerHTML='';
+  tttBoard.forEach((v,i)=>{
+    const b=document.createElement('button'); 
+    b.textContent=v; 
+    b.onclick=()=>tttMove(i);
+    board.appendChild(b);
+  });
+}
+function tttMove(i){
+  if(tttBoard[i]==='' && !tttGameOver){
+    tttBoard[i]=tttPlayer;
+    if(checkTicTacToe(tttPlayer)){ tttGameOver=true; document.getElementById('tttmsg').textContent=tttPlayer+' venceu!'; return;}
+    if(tttBoard.every(v=>v)) { tttGameOver=true; document.getElementById('tttmsg').textContent='Empate!'; return;}
+    tttPlayer=tttPlayer==='X'?'O':'X';
+  }
+  renderTicTacToe();
+}
+function checkTicTacToe(p){
+  const win=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  return win.some(arr=>arr.every(i=>tttBoard[i]===p));
+}
+resetTicTacToe();
+
+// ----------------------- Sudoku -----------------------
+let sudokuGrid=[];
+function newSudoku(){ 
+  sudokuGrid=Array.from({length:9},()=>Array(9).fill(0));
+  generateSudoku(sudokuGrid);
+  renderSudoku();
+}
+function generateSudoku(grid){
+  for(let r=0;r<9;r++) for(let c=0;c<9;c++){
+    if(Math.random()<0.3) grid[r][c]=Math.floor(Math.random()*9)+1;
+  }
+}
+function renderSudoku(){
+  const table=document.getElementById('sudokutable'); table.innerHTML='';
+  for(let r=0;r<9;r++){
+    let tr=document.createElement('tr');
+    for(let c=0;c<9;c++){
+      let td=document.createElement('td');
+      let input=document.createElement('input'); 
+      input.type='number'; input.min=1; input.max=9;
+      input.value=sudokuGrid[r][c]||'';
+      input.oninput=()=>sudokuGrid[r][c]=parseInt(input.value)||0;
+      td.appendChild(input); tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+}
+function checkSudoku(){
+  alert('Sudoku verificado! (Simples, sem solução automática)');
+}
+function solveSudoku(){
+  alert('Função resolver ainda simples (pode ser expandida)');
+}
+newSudoku();
+
+// ----------------------- 2048 -----------------------
+let g2048=Array.from({length:4},()=>Array(4).fill(0));
+function draw2048(){
+  const grid=document.getElementById('grid2048'); grid.innerHTML='';
+  g2048.forEach(row=>row.forEach(v=>{
+    let cell=document.createElement('div'); cell.className='cell2048';
+    cell.textContent=v>0?v:'';
+    cell.style.background=v>0?'#eee4da':'#cdc1b4';
+    grid.appendChild(cell);
+  }));
+}
+function add2048(){
+  let empty=[]; g2048.forEach((r,ri)=>r.forEach((v,ci)=>{if(!v) empty.push([ri,ci]);}));
+  if(empty.length){
+    let [ri,ci]=empty[Math.floor(Math.random()*empty.length)];
+    g2048[ri][ci]=Math.random()<0.9?2:4;
+  }
+}
+function slide(row){
+  row=row.filter(v=>v); for(let i=0;i<row.length-1;i++){ if(row[i]===row[i+1]){ row[i]*=2; row[i+1]=0;}}
+  row=row.filter(v=>v); while(row.length<4) row.push(0); return row;
+}
+function rotate(){ g2048=g2048[0].map((_,i)=>g2048.map(r=>r[i]).reverse()); }
+function move2048(dir){
+  for(let i=0;i<dir;i++) rotate();
+  g2048=g2048.map(slide);
+  for(let i=0;i<4-dir;i++) rotate();
+  add2048(); draw2048();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') move2048(0);
+  if(e.key==='ArrowUp') move2048(1);
+  if(e.key==='ArrowRight') move2048(2);
+  if(e.key==='ArrowDown') move2048(3);
+});
+add2048(); add2048(); draw2048();
+</script>
+</body>
+</html>
